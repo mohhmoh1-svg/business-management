@@ -1,4 +1,4 @@
-﻿import { createClient } from "../../lib/supabase-server";
+import { createClient } from "../../lib/supabase-server";
 import { redirect } from "next/navigation";
 import { logout } from "../actions";
 
@@ -58,6 +58,13 @@ export default async function DashboardPage() {
               : "مستخدم مصرح له"}
           </p>
         </div>
+
+        <a
+          href="https://management-portal-zeta.vercel.app/dashboard"
+          className="rounded-lg bg-blue-700 px-4 py-3 text-white hover:bg-blue-600"
+        >
+          العودة إلى الإدارة المركزية
+        </a>
 
         <form action={logout}>
           <button className="bg-red-700 text-white rounded-lg px-5 py-3">
