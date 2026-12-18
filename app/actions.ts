@@ -3,6 +3,7 @@
 import { createClient } from "../lib/supabase-server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { getBusinessOAuthOrigin, BUSINESS_PRODUCTION_ORIGIN } from "../lib/oauth-origin";
 
 import {
   SESSION_COOKIE,
@@ -42,8 +43,11 @@ export async function logout() {
       const origin =
         "https://family-association-gamma.vercel.app";
 
+      const environment = getBusinessOAuthOrigin() === BUSINESS_PRODUCTION_ORIGIN
+        ? "production" : "local";
+
       destination =
-        origin + "/oauth/logout#client=business&intent=" + token;
+        origin + "/oauth/logout#client=business&intent=" + token + "&environment=" + environment;
 
     } else {
 

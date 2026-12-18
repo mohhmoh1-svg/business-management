@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { completeLogoutIntent } from "../../../lib/oauth-storage";
+import { getBusinessOAuthOrigin, businessOAuthSessionsEnabled } from "../../../lib/oauth-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  if (process.env.NODE_ENV !== "development" || request.nextUrl.origin !== "http://localhost:3004") {
-    return NextResponse.json({ error: "Business OAuth local only" }, {
+  const origin = getBusinessOAuthOrigin();
+  if (!origin || !businessOAuthSessionsEnabled() || request.nextUrl.origin !== origin) {
+    return NextResponse.json({ error: "Business OAuth unavailable" }, {
       status: 503, headers: { "Cache-Control": "no-store" }
     });
   }
@@ -37,9 +39,6 @@ export async function GET(request: NextRequest) {
     completed = false;
   }
 
-  const origin =
-    "http://localhost:3004";
-
   const destination = completed
     ? "/login?logout=global-completed"
     : "/login?logout=global-incomplete";
@@ -54,7 +53,7 @@ export async function GET(request: NextRequest) {
   ]) {
     response.cookies.set(name, "", {
       httpOnly: true,
-      secure: false,
+      secure: origin.startsWith("https://"),
       sameSite: "lax",
       path: "/",
       maxAge: 0

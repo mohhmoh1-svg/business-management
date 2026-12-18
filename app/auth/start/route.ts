@@ -1,12 +1,14 @@
 import { randomBytes, createHash } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { getBusinessOAuthOrigin, businessOAuthSessionsEnabled, businessOAuthLocalTestEnabled } from "../../../lib/oauth-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
 
-  if (process.env.NODE_ENV !== "development" || (process.env.OAUTH_SESSION_ENABLED?.trim() !== "true" && process.env.OAUTH_LOCAL_TEST?.trim() !== "true")) {
+  const origin = getBusinessOAuthOrigin();
+  if (!origin || (!businessOAuthSessionsEnabled() && !businessOAuthLocalTestEnabled())) {
     return NextResponse.json(
       { error: "OAuth sessions disabled" },
       {
@@ -14,6 +16,12 @@ export async function GET() {
         headers: { "Cache-Control": "no-store" }
       }
     );
+  }
+
+  if (request.nextUrl.origin !== origin) {
+    return NextResponse.json({ error: "Unexpected OAuth origin" }, {
+      status: 400, headers: { "Cache-Control": "no-store" }
+    });
   }
 
   const supabaseUrl =
@@ -30,7 +38,7 @@ export async function GET() {
   }
 
   const redirectUri =
-    "http://localhost:3004/auth/callback";
+    new URL("/auth/callback", origin).href;
 
   const state =
     randomBytes(32).toString("base64url");
@@ -59,7 +67,7 @@ export async function GET() {
 
   const cookieOptions = {
     httpOnly: true,
-    secure: false,
+    secure: origin.startsWith("https://"),
     sameSite: "lax" as const,
     path: "/auth/callback",
     maxAge: 600,
@@ -82,6 +90,7 @@ export async function GET() {
     "no-store"
   );
 
+  response.headers.set("Referrer-Policy", "no-referrer");
   return response;
 
 }

@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getBusinessOAuthOrigin, businessOAuthSessionsEnabled, businessOAuthLocalTestEnabled } from "./oauth-origin";
 
 import {
   createStoredSession,
@@ -39,7 +40,7 @@ export async function saveOAuthSession(
   tokens: OAuthTokens,
   userId: string
 ) {
-  if (process.env.NODE_ENV !== "development" || process.env.OAUTH_SESSION_ENABLED?.trim() !== "true") {
+  if (!businessOAuthSessionsEnabled()) {
     throw new Error("OAuth sessions disabled");
   }
 
@@ -75,6 +76,10 @@ export async function saveOAuthSession(
 export async function refreshOAuthSession(
   refreshToken: string
 ): Promise<OAuthTokens> {
+
+  if (!businessOAuthSessionsEnabled()) {
+    throw new Error("OAuth sessions disabled");
+  }
 
   const url =
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -142,7 +147,7 @@ export async function verifyOAuthAccess(
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
-  if (process.env.NODE_ENV !== "development" || !url || !key || !accessToken) {
+  if (!getBusinessOAuthOrigin() || (!businessOAuthSessionsEnabled() && !businessOAuthLocalTestEnabled()) || !url || !key || !accessToken) {
     return null;
   }
 
@@ -219,8 +224,7 @@ export async function readOAuthSession() {
   }
 
   if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.OAUTH_SESSION_ENABLED?.trim() !== "true" ||
+    !businessOAuthSessionsEnabled() ||
     !sessionId ||
     !/^[0-9a-f]{64}$/.test(sessionId)
   ) {
@@ -455,6 +459,8 @@ export async function deleteOAuthCookies() {
 
 
 export async function prepareGlobalLogout(): Promise<string | null> {
+
+  if (!businessOAuthSessionsEnabled()) return null;
 
   const cookieStore = await cookies();
 

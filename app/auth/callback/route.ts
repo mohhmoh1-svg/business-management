@@ -1,12 +1,10 @@
 import { verifyOAuthAccess, saveOAuthSession } from "../../../lib/oauth-session";
 import { timingSafeEqual } from "node:crypto";
+import { getBusinessOAuthOrigin, businessOAuthSessionsEnabled, businessOAuthLocalTestEnabled } from "../../../lib/oauth-origin";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const CALLBACK =
-  "http://localhost:3004/auth/callback";
 
 function finish(
   result: string,
@@ -30,7 +28,7 @@ function finish(
 
     response.cookies.set(name, "", {
       httpOnly: true,
-      secure: false,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/auth/callback",
       maxAge: 0
@@ -69,17 +67,16 @@ function equalState(
 
 export async function GET(request: NextRequest) {
 
-  if (
-    process.env.NODE_ENV !== "development" ||
-    (process.env.OAUTH_SESSION_ENABLED?.trim() !== "true" &&
-      process.env.OAUTH_LOCAL_TEST?.trim() !== "true")
-  ) {
+  const origin = getBusinessOAuthOrigin();
+  if (!origin || (!businessOAuthSessionsEnabled() && !businessOAuthLocalTestEnabled())) {
     return finish("OAuth sessions disabled", 503);
   }
 
-  if (request.nextUrl.origin !== new URL(CALLBACK).origin) {
+  if (request.nextUrl.origin !== origin) {
     return finish("FAIL: Unexpected OAuth callback origin", 400);
   }
+
+  const callback = new URL("/auth/callback", origin).href;
 
   try {
 
@@ -170,7 +167,7 @@ export async function GET(request: NextRequest) {
         body: new URLSearchParams({
           grant_type: "authorization_code",
           code,
-          redirect_uri: CALLBACK,
+          redirect_uri: callback,
           code_verifier: verifier
         }),
         cache: "no-store",
@@ -212,7 +209,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (process.env.OAUTH_SESSION_ENABLED?.trim() !== "true") {
+    if (!businessOAuthSessionsEnabled()) {
       return finish(
         "PASS: OAuth verified; session disabled",
         200,
@@ -221,7 +218,7 @@ export async function GET(request: NextRequest) {
     }
 
     const response = NextResponse.redirect(
-      new URL("/dashboard", CALLBACK)
+      new URL("/dashboard", origin)
     );
 
     await saveOAuthSession(response, tokens, verified.user.id);
@@ -232,13 +229,14 @@ export async function GET(request: NextRequest) {
     ]) {
       response.cookies.set(name, "", {
         httpOnly: true,
-        secure: false,
+        secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         path: "/auth/callback",
         maxAge: 0
       });
     }
 
+    response.headers.set("Referrer-Policy", "no-referrer");
     return response;
 
   } catch {

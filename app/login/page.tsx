@@ -8,9 +8,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [centralLogin, setCentralLogin] = useState(false);
 
   useEffect(() => {
     const url = new URL(window.location.href);
+    setCentralLogin(
+      (process.env.NODE_ENV === "development" && url.origin === "http://localhost:3004") ||
+      (process.env.NODE_ENV === "production" && url.origin === "https://business-management-livid.vercel.app")
+    );
     const status = url.searchParams.get("logout");
 
     if (status === "global-completed") {
@@ -148,7 +153,7 @@ export default function LoginPage() {
             : "تسجيل الدخول"}
         </button>
 
-        {process.env.NODE_ENV === "development" && (
+        {centralLogin && (
           <a
             href="/auth/start"
             className="mt-4 block w-full rounded-lg bg-green-700 p-3 text-center font-bold text-white"
