@@ -148,9 +148,11 @@ export async function verifyOAuthAccess(
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
   if (!getBusinessOAuthOrigin() || (!businessOAuthSessionsEnabled() && !businessOAuthLocalTestEnabled()) || !url || !key || !accessToken) {
+    console.warn("BUSINESS_OAUTH_DIAGNOSTIC", { stage: "configuration" });
     return null;
   }
 
+  let stage = "user_request";
   try {
     const headers = {
       apikey: key,
@@ -166,10 +168,17 @@ export async function verifyOAuthAccess(
       }
     );
 
-    if (!userResponse.ok) return null;
+    if (!userResponse.ok) {
+      console.warn("BUSINESS_OAUTH_DIAGNOSTIC", {
+        stage: "user_http", status: userResponse.status
+      });
+      return null;
+    }
 
+    stage = "user_parse";
     const user = await userResponse.json();
 
+    stage = "access_request";
     const accessResponse = await fetch(
       new URL(
         "/rest/v1/rpc/get_my_system_access",
@@ -187,8 +196,20 @@ export async function verifyOAuthAccess(
       }
     );
 
-    if (!accessResponse.ok) return null;
+    if (!accessResponse.ok) {
+      const errorBody = await accessResponse.json().catch(() => null);
+      const code =
+        typeof errorBody?.code === "string" &&
+        /^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(errorBody.code)
+          ? errorBody.code
+          : "UNKNOWN";
+      console.warn("BUSINESS_OAUTH_DIAGNOSTIC", {
+        stage: "access_http", status: accessResponse.status, code
+      });
+      return null;
+    }
 
+    stage = "access_parse";
     const access = await accessResponse.json();
 
     if (
@@ -198,12 +219,23 @@ export async function verifyOAuthAccess(
       access?.general_manager !== true ||
       access?.systems?.business !== true
     ) {
+      console.warn("BUSINESS_OAUTH_DIAGNOSTIC", {
+        stage: "authorization",
+        has_user: !!user?.id,
+        access_success: access?.success === true,
+        identity_matches: !!user?.id && access?.user_id === user.id,
+        is_manager: access?.general_manager === true,
+        business_allowed: access?.systems?.business === true
+      });
       return null;
     }
 
     return { user, access: { ...access, business_access: true, all_shops_access: true } };
 
-  } catch {
+  } catch (error) {
+    const kind = error instanceof Error && ["AbortError", "TimeoutError", "TypeError", "SyntaxError"].includes(error.name)
+      ? error.name : "UNKNOWN";
+    console.warn("BUSINESS_OAUTH_DIAGNOSTIC", { stage, kind });
     return null;
   }
 }
