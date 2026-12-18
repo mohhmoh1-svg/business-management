@@ -1,18 +1,66 @@
-﻿"use server";
+"use server";
 
 import { createClient } from "../lib/supabase-server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+
+import {
+  SESSION_COOKIE,
+  prepareGlobalLogout,
+  deleteOAuthCookies
+} from "../lib/oauth-session";
 
 export async function logout() {
-  const supabase = await createClient();
 
-  const { error } = await supabase.auth.signOut({
-    scope: "local",
-  });
+  const cookieStore = await cookies();
 
-  if (error) {
-    throw new Error("تعذر تسجيل الخروج");
+  const hasOAuthSession =
+    cookieStore.has(SESSION_COOKIE);
+
+  let destination = "/login";
+
+  if (hasOAuthSession) {
+
+    let token: string | null = null;
+
+    try {
+      token = await prepareGlobalLogout();
+    } catch {
+      token = null;
+    }
+
+    let completed = false;
+
+    try {
+      completed = await deleteOAuthCookies();
+    } catch {
+      completed = false;
+    }
+
+    if (token) {
+
+      const origin =
+        "https://family-association-gamma.vercel.app";
+
+      destination =
+        origin + "/oauth/logout#client=business&intent=" + token;
+
+    } else {
+
+      destination = completed
+        ? "/login"
+        : "/login?logout=global-incomplete";
+
+    }
+
+  } else {
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error && error.name !== "AuthSessionMissingError") {
+      throw new Error("تعذر تسجيل الخروج");
+    }
   }
 
-  redirect("/login");
+  redirect(destination);
 }

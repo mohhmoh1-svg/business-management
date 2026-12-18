@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 
 export default function LoginPage() {
@@ -9,6 +9,31 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const status = url.searchParams.get("logout");
+
+    if (status === "global-completed") {
+      setMessage("تم تسجيل الخروج.");
+    }
+
+    if (status === "global-incomplete") {
+      setMessage(
+        "تعذر تأكيد تسجيل الخروج العام. قد تبقى جلسات أخرى نشطة."
+      );
+    }
+
+    if (status) {
+      url.searchParams.delete("logout");
+
+      window.history.replaceState(
+        window.history.state,
+        "",
+        url.pathname + url.search + url.hash
+      );
+    }
+  }, []);
+
   async function login(e: React.FormEvent) {
     e.preventDefault();
 
@@ -16,20 +41,54 @@ export default function LoginPage() {
     setMessage("");
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
-      if (error) {
-        setMessage("تعذر تسجيل الدخول. تحقق من بياناتك.");
+      if (error || !data.user) {
+        setMessage(
+          "تعذر تسجيل الدخول. تحقق من بياناتك."
+        );
+        return;
+      }
+
+      const {
+        data: access,
+        error: accessError,
+      } = await supabase.rpc(
+        "get_my_business_authorization"
+      );
+
+      if (
+        accessError ||
+        !access?.success ||
+        access.user_id !== data.user.id ||
+        access.business_access !== true
+      ) {
+        await supabase.auth.signOut({
+          scope: "local",
+        });
+
+        setMessage(
+          "غير مصرح لك بالدخول إلى إدارة الأنشطة التجارية."
+        );
+
         return;
       }
 
       window.location.replace("/dashboard");
 
     } catch {
-      setMessage("تعذر الاتصال بخادم المصادقة.");
+      await supabase.auth
+        .signOut({ scope: "local" })
+        .catch(() => {});
+
+      setMessage(
+        "تعذر التحقق من صلاحية الدخول."
+      );
+
     } finally {
       setLoading(false);
     }
@@ -45,11 +104,11 @@ export default function LoginPage() {
         className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg text-slate-900"
       >
         <h1 className="text-2xl font-bold text-center mb-2">
-          الإدارة المركزية
+          إدارة الأنشطة التجارية
         </h1>
 
         <p className="text-center text-slate-500 mb-8">
-          تسجيل الدخول الموحد
+          تسجيل الدخول
         </p>
 
         <label className="block mb-2">
@@ -84,11 +143,25 @@ export default function LoginPage() {
           disabled={loading}
           className="w-full bg-blue-700 text-white rounded-lg p-3 font-bold disabled:opacity-50"
         >
-          {loading ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}
+          {loading
+            ? "جارٍ تسجيل الدخول..."
+            : "تسجيل الدخول"}
         </button>
 
+        {process.env.NODE_ENV === "development" && (
+          <a
+            href="/auth/start"
+            className="mt-4 block w-full rounded-lg bg-green-700 p-3 text-center font-bold text-white"
+          >
+            الدخول عبر الإدارة المركزية
+          </a>
+        )}
+
         {message && (
-          <p role="status" className="mt-4 text-center">
+          <p
+            role="status"
+            className="mt-4 text-center text-red-600"
+          >
             {message}
           </p>
         )}
