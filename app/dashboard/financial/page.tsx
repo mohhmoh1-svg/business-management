@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import BusinessMonthCopyDialog from "./BusinessMonthCopyDialog";
+import ShopStatementActions from "./ShopStatementActions";
+import { shopStatement, statementMessages, type ShopStatement } from "../../../lib/business-shop-report";
 import { followingMonth, type PreviewShop } from "../../../lib/business-month-copy";
 import { EditShop, WorkerForm, OpenMonth, ObligationForm, DeleteObligation, FundingForm, PaymentForm, CancelEntry } from "./BusinessForms";
 import {
@@ -56,6 +58,13 @@ function Cell({ children }: { children: ReactNode }) {
 function ShopCard({ shop, data, canWrite }: { shop: Shop; data: BusinessWorkspace; canWrite: boolean }) {
   const stats = data.summary.find(s => s.shop_id === shop.id);
   const workerCount = data.workers.filter(w => w.shop_id === shop.id && w.active).length;
+  let statement: ShopStatement | null = null;
+  let reportUnavailable = false;
+  try {
+    statement = shopStatement(data, shop);
+  } catch {
+    reportUnavailable = true;
+  }
   return (
     <div className="min-w-0 rounded-lg border border-slate-200 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -79,6 +88,9 @@ function ShopCard({ shop, data, canWrite }: { shop: Shop; data: BusinessWorkspac
           <p className="text-xs text-slate-600">{title}</p><p className="mt-2 font-bold"><Bhd value={stats?.period_id ? stats[key] : null}/></p>
         </div>)}
       </div>
+      {statement && <ShopStatementActions report={statement} shopName={statement.shopName} messages={statementMessages(statement)}
+        reportHref={"/dashboard/financial/report?" + new URLSearchParams({month: statement.month, shop: statement.shopCode}).toString()}/>}
+      {reportUnavailable && <p role="status" className="mt-3 text-sm text-amber-800">تعذر التحقق من الكشف؛ يرجى تحديث الصفحة.</p>}
     </div>
   );
 }
