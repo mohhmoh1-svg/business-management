@@ -83,7 +83,7 @@ export default function PdfStatementAction({ report, mode }: { report: ShopState
       className="fixed inset-0 m-auto max-h-[90dvh] w-[min(94vw,34rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/60 print:hidden">
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <h2 id={title} className="text-lg font-bold">{print ? "طباعة الكشف" : "مشاركة كشف PDF"} — {report.shopName}</h2>
-        <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">إغلاق</button>
+        <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" data-management-button-tone="neutral">إغلاق</button>
       </div>
       <div className="space-y-4 p-5">
         <div className="rounded-lg bg-slate-50 p-3 text-sm">

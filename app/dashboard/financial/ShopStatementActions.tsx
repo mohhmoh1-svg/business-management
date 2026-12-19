@@ -26,14 +26,14 @@ export function WhatsAppStatement({ shopName, messages }: { shopName: string; me
   return <>
     <button type="button" onClick={() => {
       setCopied(false); setCopyFailed(false); dialog.current?.showModal();
-    }} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">
+    }} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800" data-management-button-tone="success">
       إرسال النص عبر واتساب
     </button>
     <dialog ref={dialog} aria-labelledby={title} dir="rtl"
       className="fixed inset-0 m-auto max-h-[90dvh] w-[min(94vw,42rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/60">
       <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
         <h2 id={title} className="font-bold text-lg">كشف واتساب — {shopName}</h2>
-        <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">إغلاق</button>
+        <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" data-management-button-tone="neutral">إغلاق</button>
       </div>
       <div className="space-y-3 p-5">
         <p className="text-sm text-slate-600">راجع الكشف واختر المستلم الصحيح في واتساب. لن تُرسل الرسالة تلقائيًا.</p>

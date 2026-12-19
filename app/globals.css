@@ -4,3 +4,118 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
 }
+
+
+/* Default sizing applies only where the original component does not provide its own. */
+@layer base {
+  @media screen {
+    :where(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]) {
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.875rem;
+      font-weight: 600;
+    }
+  }
+}
+
+/* BEGIN MANAGEMENT_SEMANTIC_BUTTON_THEME_V1 */
+@media screen {
+  /* A readable blue fallback while the client determines dynamic labels. */
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], [data-management-button-tone]):not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    background-color: #1d4ed8 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border: 1px solid #1e40af !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], [data-management-button-tone]):not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]):hover {
+    background-color: #1e40af !important;
+  }
+
+  /* Never reactivate disabled actions: appearance only. */
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], [data-management-button-tone]):is(:disabled, [aria-disabled="true"], [data-disabled="true"], [data-disabled=""]),
+  a[aria-disabled="true"] {
+    background-color: #e2e8f0 !important;
+    background-image: none !important;
+    color: #334155 !important;
+    border: 1px solid #64748b !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+    text-shadow: none !important;
+    cursor: not-allowed !important;
+  }
+
+  :is(button, [role="button"], [data-management-button-tone]) :where(span, strong, b, small, em) {
+    color: inherit !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], [data-management-button-tone]):focus-visible {
+    outline: 2px solid #0f172a !important;
+    outline-offset: 3px !important;
+  }
+  :is(button, [role="button"], [data-management-button-tone]):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
+    box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 2px #0f172a !important;
+  }
+}
+@media screen and (forced-colors: active) {
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], [data-management-button-tone]):not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    color: ButtonText !important;
+    background-color: ButtonFace !important;
+    border-color: ButtonText !important;
+    forced-color-adjust: auto !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], [data-management-button-tone]):is(:disabled, [aria-disabled="true"], [data-disabled="true"], [data-disabled=""]),
+  a[aria-disabled="true"] {
+    color: GrayText !important;
+    background-color: Canvas !important;
+    border-color: GrayText !important;
+    forced-color-adjust: auto !important;
+  }
+}
+/* END MANAGEMENT_SEMANTIC_BUTTON_THEME_V1 */
+
+/* BEGIN MANAGEMENT_BUTTON_THEME_DIRECT_COLORS_V1 */
+/* Explicit selectors preserve the semantic color even when base rules are reordered. */
+@media screen and (forced-colors: none) {
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="primary"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    background-color: #1d4ed8 !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="primary"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]):hover {
+    background-color: #1e40af !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="success"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    background-color: #15803d !important;
+    border-color: #166534 !important;
+    color: #ffffff !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="success"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]):hover {
+    background-color: #166534 !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="payment"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    background-color: #0f766e !important;
+    border-color: #115e59 !important;
+    color: #ffffff !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="payment"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]):hover {
+    background-color: #115e59 !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="danger"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    background-color: #b91c1c !important;
+    border-color: #991b1b !important;
+    color: #ffffff !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="danger"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]):hover {
+    background-color: #991b1b !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="neutral"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]) {
+    background-color: #334155 !important;
+    border-color: #1e293b !important;
+    color: #ffffff !important;
+  }
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a)[data-management-button-tone="neutral"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]):not([data-disabled=""]):hover {
+    background-color: #1e293b !important;
+  }
+}
+/* END MANAGEMENT_BUTTON_THEME_DIRECT_COLORS_V1 */

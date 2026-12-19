@@ -114,7 +114,7 @@ export default function BusinessActionDialog({
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
         <h2 id={heading} className="text-xl font-bold">{title}</h2>
         <button type="button" onClick={close} disabled={pending || result?.status === "uncertain"}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">إغلاق</button>
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40" data-management-button-tone="neutral">إغلاق</button>
       </div>
       <form ref={form} onSubmit={submit} className="space-y-4 p-5">
         {context && <p className="whitespace-pre-line rounded-lg bg-blue-50 p-3 text-sm text-blue-950">{context}</p>}
@@ -132,14 +132,14 @@ export default function BusinessActionDialog({
             <button type="button" disabled={pending} onClick={() => saved.current && void send(saved.current)}
               className="rounded-lg bg-blue-700 px-4 py-2.5 text-white">إعادة نفس الطلب</button>
             <button type="button" onClick={() => window.location.reload()}
-              className="rounded-lg border border-slate-300 px-4 py-2.5">تحديث الصفحة للتحقق</button>
+              className="rounded-lg border border-slate-300 px-4 py-2.5" data-management-button-tone="neutral">تحديث الصفحة للتحقق</button>
           </> : result?.status === "success" ? <button type="button" onClick={close} className="rounded-lg bg-green-700 px-4 py-2.5 text-white">تم</button>
           : <>
             <button type="submit" disabled={pending}
               className={`rounded-lg px-5 py-2.5 font-semibold text-white disabled:opacity-50 ${danger ? "bg-red-700" : "bg-blue-700"}`}>
               {pending ? "جارٍ الحفظ..." : submitLabel}
             </button>
-            <button type="button" disabled={pending} onClick={close} className="rounded-lg bg-slate-100 px-4 py-2.5 disabled:opacity-50">إلغاء</button>
+            <button type="button" disabled={pending} onClick={close} className="rounded-lg bg-slate-100 px-4 py-2.5 disabled:opacity-50" data-management-button-tone="neutral">إلغاء</button>
           </>}
         </div>
       </form>

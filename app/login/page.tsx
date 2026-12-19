@@ -146,7 +146,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-700 text-white rounded-lg p-3 font-bold disabled:opacity-50"
+          className="w-full bg-blue-700 text-white rounded-lg p-3 font-bold disabled:opacity-50" data-management-button-tone="success"
         >
           {loading
             ? "جارٍ تسجيل الدخول..."

@@ -42,7 +42,7 @@ export default async function DashboardPage() {
         </h1>
 
         <form action={logout} className="mt-6">
-          <button className="bg-red-700 text-white rounded-lg px-5 py-3">
+          <button className="bg-red-700 text-white rounded-lg px-5 py-3" data-management-button-tone="neutral">
             تسجيل الخروج
           </button>
         </form>
@@ -76,7 +76,7 @@ export default async function DashboardPage() {
         </a>
 
         <form action={logout}>
-          <button className="bg-red-700 text-white rounded-lg px-5 py-3">
+          <button className="bg-red-700 text-white rounded-lg px-5 py-3" data-management-button-tone="neutral">
             تسجيل الخروج
           </button>
         </form>

@@ -10,7 +10,7 @@ export default function SessionExpiredPage() {
       </h1>
 
       <form action={logout} className="mt-6">
-        <button className="rounded-lg bg-slate-800 px-5 py-3 text-white">
+        <button className="rounded-lg bg-slate-800 px-5 py-3 text-white" data-management-button-tone="neutral">
           العودة إلى تسجيل الدخول
         </button>
       </form>
