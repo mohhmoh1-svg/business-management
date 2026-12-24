@@ -156,13 +156,27 @@ function eligibleRow(data:BusinessWorkspace, row:Obligation):boolean {
     (!row.worker_id || data.workers.some(w=>w.id===row.worker_id&&w.shop_id===row.shop_id&&w.active));
 }
 
+// A copy may populate a missing month or an existing, completely unused
+// open month. Never overwrite obligations or copy into a month with financial history.
+export function canPopulateBusinessMonth(target:BusinessWorkspace,shopId:string):boolean {
+  if(target.write_enabled!==true || !target.shops.some(s=>s.id===shopId&&s.active)) return false;
+  const periods=target.periods.filter(p=>p.shop_id===shopId);
+  if(periods.length>1) return false;
+  const period=periods[0];
+  if(period && period.status!=="open") return false;
+  if(target.obligations.some(o=>o.shop_id===shopId||o.period_id===period?.id)) return false;
+  if(target.funding_receipts.some(r=>r.period_id===period?.id) ||
+     target.bill_payments.some(p=>p.shop_id===shopId||p.period_id===period?.id)) return false;
+  return true;
+}
+
 export function monthCopyPreview(source:BusinessWorkspace,target:BusinessWorkspace,visibleShopIds:string[]):PreviewShop[] {
   if(followingMonth(source.month.slice(0,7))!==target.month.slice(0,7) ||
      source.write_enabled!==true || target.write_enabled!==true) return [];
   return source.shops.filter(shop=>shop.active&&visibleShopIds.includes(shop.id)&&
-    source.periods.some(p=>p.shop_id===shop.id)&&!target.periods.some(p=>p.shop_id===shop.id))
+    source.periods.some(p=>p.shop_id===shop.id)&&canPopulateBusinessMonth(target,shop.id))
     .map(shop=>({id:shop.id,name:shop.name,rows:source.obligations.filter(o=>o.shop_id===shop.id).map(o=>{
-      const eligible=eligibleRow(source,o);
+      const eligible=eligibleRow(source,o)&&eligibleRow(target,o);
       return {id:o.id,revision:o.revision,label:o.label,category_name:o.category_name,worker_name:o.worker_name,
         eligible,include:eligible,quantity:String(o.quantity),unit_amount:o.unit_amount,
         adjustment_amount:o.adjustment_amount,due_on:""};
@@ -202,20 +216,21 @@ export async function copyBusinessMonth(identity:ManagerIdentity,batchId:string,
       const shop=source.shops.find(s=>s.id===selection.shop_id&&s.active);
       const sourcePeriod=source.periods.find(p=>p.shop_id===selection.shop_id);
       if(!shop||!sourcePeriod) throw new MonthlyCopyBlocked("تغيرت بيانات المحل أو الشهر المصدر. حدّث الصفحة.");
-      if(before.periods.some(p=>p.shop_id===shop.id))
-        throw new MonthlyCopyBlocked("الشهر التالي موجود بالفعل لأحد المحلات المحددة. لم تُستبدل بياناته.");
+      if(!canPopulateBusinessMonth(before,shop.id))
+        throw new MonthlyCopyBlocked("الشهر المستهدف مغلق أو يحتوي على مستحقات أو عمليات مالية. لم تُستبدل بياناته.");
+      const targetPeriod=before.periods.find(p=>p.shop_id===shop.id);
       const actual=source.obligations.filter(o=>o.shop_id===shop.id&&o.period_id===sourcePeriod.id);
       if(actual.length!==selection.rows.length) throw new MonthlyCopyBlocked("تغيرت قائمة المستحقات. حدّث الصفحة ثم راجعها مجددًا.");
       const rows=selection.rows.map(edit=>{
         const original=actual.find(o=>o.id===edit.id);
         if(!original||original.revision!==edit.revision)
           throw new MonthlyCopyBlocked("تغير أحد المستحقات بعد فتح النافذة. حدّث الصفحة.");
-        if(edit.include&&!eligibleRow(source,original))
+        if(edit.include&&(!eligibleRow(source,original)||!eligibleRow(before,original)))
           throw new MonthlyCopyBlocked("أحد العمال أو التصنيفات غير نشط حاليًا. حدّث الصفحة.");
         return {edit,original};
       }).filter(row=>row.edit.include);
       if(!rows.length) throw new MonthlyCopyBlocked("اختر بندًا واحدًا على الأقل لكل محل.");
-      return {shop,rows};
+      return {shop,rows,targetPeriod};
     });
 
     async function operation(key:string,name:string,payload:Record<string,string|boolean|null>) {
@@ -232,7 +247,8 @@ export async function copyBusinessMonth(identity:ManagerIdentity,batchId:string,
     }
     const expected:{shopId:string;periodId:string;count:number;total:bigint;ids:Set<string>}[]=[];
     for(const plan of plans) {
-      const periodId=await operation(plan.shop.id+":period","open_month",{shop_id:plan.shop.id,month_start:target+"-01"});
+      const periodId=plan.targetPeriod?.id ??
+        await operation(plan.shop.id+":period","open_month",{shop_id:plan.shop.id,month_start:target+"-01"});
       let total=BigInt(0);
       const ids=new Set<string>();
       for(const {edit,original} of plan.rows) {

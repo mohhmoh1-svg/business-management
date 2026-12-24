@@ -24,8 +24,8 @@ function lineTotal(rows:PreviewRow[]):bigint|null {
 
 const cls="w-full min-w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm focus:outline-2 focus:outline-blue-600 disabled:bg-slate-100 disabled:text-slate-400";
 
-export default function BusinessMonthCopyDialog({source,target,previews,shopFilter}:{
-  source:string;target:string;previews:PreviewShop[];shopFilter:string;
+export default function BusinessMonthCopyDialog({source,target,previews,shopFilter,fromPrevious=false}:{
+  source:string;target:string;previews:PreviewShop[];shopFilter:string;fromPrevious?:boolean;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
   const router=useRouter();
@@ -74,10 +74,11 @@ export default function BusinessMonthCopyDialog({source,target,previews,shopFilt
       setResult(outcome);
       if(outcome.status==="success"&&outcome.month===target){
         dialog.current?.close();
-        router.push(targetUrl);
+        if(fromPrevious) router.refresh();
+        else router.push(targetUrl);
       }
     } catch {
-      setResult({status:"uncertain",message:"تعذر التأكد من نتيجة إنشاء الشهر. اعرض الشهر التالي للتحقق قبل أي محاولة أخرى."});
+      setResult({status:"uncertain",message:"تعذر التأكد من حفظ المستحقات. اعرض الشهر المستهدف للتحقق قبل أي محاولة أخرى."});
     } finally{busy.current=false;setPending(false);}
   }
 
@@ -94,13 +95,13 @@ export default function BusinessMonthCopyDialog({source,target,previews,shopFilt
 
   return <>
     <button type="button" onClick={open} className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800" data-management-button-tone="success">
-      إنشاء مستحقات الشهر التالي
+      {fromPrevious?"نسخ مستحقات الشهر السابق":"إنشاء مستحقات الشهر التالي"}
     </button>
     <dialog ref={dialog} aria-labelledby={heading} dir="rtl"
       onCancel={e=>{if(busy.current||result?.status==="uncertain")e.preventDefault();}}
       className="fixed inset-0 m-auto max-h-[93dvh] w-[min(97vw,75rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/60">
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:px-6">
-        <div><h2 id={heading} className="text-xl font-bold">مراجعة مستحقات الشهر التالي</h2>
+        <div><h2 id={heading} className="text-xl font-bold">{fromPrevious?"مراجعة مستحقات الشهر السابق":"مراجعة مستحقات الشهر التالي"}</h2>
           <p className="mt-1 text-sm text-slate-500"><span dir="ltr">{source}</span> إلى <span dir="ltr">{target}</span></p>
         </div>
         <button type="button" onClick={close} disabled={pending||result?.status==="uncertain"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40" data-management-button-tone="neutral">إغلاق</button>
@@ -151,16 +152,16 @@ export default function BusinessMonthCopyDialog({source,target,previews,shopFilt
           {!valid&&<p className="text-sm text-red-700" role="status">اختر محلًا وبندًا واحدًا على الأقل لكل محل، وتأكد من صحة المبالغ والتواريخ.</p>}
           <label className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
             <input type="checkbox" className="mt-1 size-4 shrink-0" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>
-            راجعت البنود والمبالغ وأعتمد إنشاء مستحقات الشهر التالي. لا يمثل هذا الاستلام أو السداد الفعلي.
+            راجعت البنود والمبالغ وأعتمد حفظ المستحقات للشهر المحدد. لا يمثل هذا الاستلام أو السداد الفعلي.
           </label>
         </fieldset>
         {result&&<p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">{result.message}</p>}
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
           {result?.status==="uncertain"?<>
-            <button type="button" className="rounded-lg bg-blue-700 px-4 py-3 text-white" onClick={()=>window.location.assign(targetUrl)}>عرض الشهر التالي للتحقق</button>
+            <button type="button" className="rounded-lg bg-blue-700 px-4 py-3 text-white" onClick={()=>window.location.assign(targetUrl)}>عرض الشهر المستهدف للتحقق</button>
             <button type="button" className="rounded-lg border border-slate-300 px-4 py-3" onClick={()=>saved.current&&void send(saved.current)}>إعادة نفس الطلب</button>
-          </>:result?.status==="success"?<button type="button" className="rounded-lg bg-green-700 px-4 py-3 text-white" onClick={()=>router.push(targetUrl)}>عرض الشهر الجديد</button>:<>
-            <button type="submit" disabled={pending||!valid||!confirmed} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white disabled:opacity-50" data-management-button-tone="success">{pending?"جارٍ إنشاء الشهر...":"اعتماد وإنشاء الشهر"}</button>
+          </>:result?.status==="success"?<button type="button" className="rounded-lg bg-green-700 px-4 py-3 text-white" onClick={()=>fromPrevious?router.refresh():router.push(targetUrl)}>عرض المستحقات</button>:<>
+            <button type="submit" disabled={pending||!valid||!confirmed} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white disabled:opacity-50" data-management-button-tone="success">{pending?"جارٍ حفظ المستحقات...":fromPrevious?"اعتماد وحفظ المستحقات":"اعتماد وإنشاء الشهر"}</button>
             <button type="button" disabled={pending} onClick={close} className="rounded-lg bg-slate-100 px-4 py-3 disabled:opacity-50" data-management-button-tone="neutral">إلغاء</button>
           </>}
         </div>

@@ -6,12 +6,21 @@ import { shopStatement, statementMessages, type ShopStatement } from "../../../l
 import { followingMonth, type PreviewShop } from "../../../lib/business-month-copy";
 import { EditShop, WorkerForm, OpenMonth, ObligationForm, DeleteObligation, FundingForm, PaymentForm, CancelEntry } from "./BusinessForms";
 import {
-  readBusinessWorkspace, requireBusinessManager, validateMonth, businessWritesEnabled, monthCopyPreview,
+  readBusinessWorkspace, requireBusinessManager, validateMonth, businessWritesEnabled, monthCopyPreview, canPopulateBusinessMonth,
   type BusinessWorkspace, type Shop, type Totals,
 } from "../../../lib/business-financial";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+function previousBusinessMonth(month: string): string | null {
+  const [year, number] = month.split("-").map(Number);
+  const previous = number===1
+    ? `${year-1}-12`
+    : `${year}-${String(number-1).padStart(2,"0")}`;
+  return /^[2-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(previous) &&
+    followingMonth(previous)===month ? previous : null;
+}
 
 function money(value: string | null | undefined) {
   if (value == null) return "—";
@@ -134,10 +143,23 @@ export default async function BusinessFinancialPage({ searchParams }: {
       nextMonthExists=sourceShops.length>0&&sourceShops.every(shop=>nextWorkspace.periods.some(p=>p.shop_id===shop.id));
       if(!copyPreviews.length) copyNotice=nextMonthExists
         ? "الشهر التالي موجود بالفعل للمحلات التي لها مستحقات."
-        : "لا توجد بنود مؤهلة للنسخ للمحلات غير المسجلة في الشهر التالي.";
+        : "لا توجد بنود مؤهلة للنسخ إلى شهر جديد أو مفتوح وفارغ.";
     } catch {
       copyNotice="تعذر التحقق من الشهر التالي. حدّث الصفحة وأعد المحاولة.";
       console.error("Business next-month preview unavailable");
+    }
+  }
+  const previousMonth = previousBusinessMonth(month);
+  let previousPreviews: PreviewShop[] = [];
+  let previousPreviewFailed = false;
+  const emptyShopIds = shops.filter(s=>canPopulateBusinessMonth(data,s.id)).map(s=>s.id);
+  if(canWrite && previousMonth && emptyShopIds.length>0) {
+    try {
+      const previousWorkspace = await readBusinessWorkspace(identity,previousMonth);
+      previousPreviews = monthCopyPreview(previousWorkspace,data,emptyShopIds);
+    } catch {
+      previousPreviewFailed = true;
+      console.error("Business previous-month preview unavailable");
     }
   }
   const visiblePeriods = new Set(data.periods.filter(p => visibleIds.has(p.shop_id)).map(p => p.id));
@@ -186,7 +208,7 @@ export default async function BusinessFinancialPage({ searchParams }: {
         {nextMonth && copyPreviews.length>0 && <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white p-4">
           <div>
             <h2 className="font-bold">مستحقات الشهر التالي — <span dir="ltr">{nextMonth}</span></h2>
-            <p className="mt-1 text-sm text-slate-600">مراجعة ونسخ البنود المختارة للمحلات التي لم يُنشأ لها الشهر التالي.</p>
+            <p className="mt-1 text-sm text-slate-600">مراجعة ونسخ البنود إلى الشهر التالي إذا لم يُنشأ أو كان مفتوحًا وفارغًا.</p>
           </div>
           <BusinessMonthCopyDialog key={month+":"+shopFilter} source={month} target={nextMonth} previews={copyPreviews} shopFilter={shopFilter}/>
         </section>}
@@ -227,14 +249,21 @@ export default async function BusinessFinancialPage({ searchParams }: {
           </Table> : <Empty>لا يوجد عمال مسجلون بعد.</Empty>}
         </Section>
         <Section id="obligations" title="المستحقات الشهرية">
+          {previousPreviewFailed && <p role="status" className="mb-3 text-sm text-amber-800">تعذر تحميل مستحقات الشهر السابق للنسخ. حدّث الصفحة وأعد المحاولة.</p>}
           {shops.map(shop => {
             const period = data.periods.find(p => p.shop_id === shop.id);
             const rows = data.obligations.filter(o => o.shop_id === shop.id);
+            const previousPreview = previousPreviews.find(p=>p.id===shop.id);
             return <div key={shop.id} className="mb-5 last:mb-0">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold text-blue-900">{shop.name}</h3>
-                {canWrite && !period && shop.active && <OpenMonth shop={shop} month={month}/>}
-                {canWrite && period?.status==="open" && <ObligationForm shop={shop} period={period} categories={data.categories} workers={data.workers}/>}
+                <div className="flex flex-wrap items-center gap-2">
+                  {canWrite && previousMonth && previousPreview &&
+                    <BusinessMonthCopyDialog key={shop.id+":"+month} source={previousMonth} target={month}
+                      previews={[previousPreview]} shopFilter={shopFilter} fromPrevious/>}
+                  {canWrite && !period && shop.active && <OpenMonth shop={shop} month={month}/>}
+                  {canWrite && period?.status==="open" && <ObligationForm shop={shop} period={period} categories={data.categories} workers={data.workers}/>}
+                </div>
               </div>
               {!period ? <Empty>لم يُنشأ شهر لهذا المحل بعد.</Empty> : rows.length ? <Table headers={["التصنيف","البند","العدد","مبلغ الوحدة","التعديل","المستحق","المدفوع","المتبقي","الاستحقاق",...(canWrite?["الإجراءات"]:[])]}>
                 {rows.map(o => <tr key={o.id}>
